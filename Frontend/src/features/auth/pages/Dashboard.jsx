@@ -58,25 +58,38 @@ function Dashboard() {
     } catch (requestError) { setError(requestError.response?.data?.message || "Could not remove this application."); }
   };
 
-  const activeApplications = applications.filter((item) => ["applied", "interviewing"].includes(item.status)).length;
+  const interviewingApplications = applications.filter((item) => item.status === "interviewing").length;
+  const offers = applications.filter((item) => item.status === "offer").length;
 
   return (
     <main className="career-page workspace-page">
       <header className="page-intro home-intro">
-        <p className="eyebrow">YOUR CAREER WORKSPACE</p>
-        <h1>Make your next move with confidence.</h1>
-        <p>Prepare for interviews, shape your resume, and keep your job search moving.</p>
+        <div className="home-intro-copy">
+          <p className="eyebrow"><span className="home-live-dot" /> YOUR CAREER WORKSPACE</p>
+          <h1>Make your next move with confidence.</h1>
+          <p>One place to prepare, keep track, and make steady progress toward work that fits.</p>
+          <Link className="home-primary-link" to="/interview-prep">Prepare for an interview <span aria-hidden="true">→</span></Link>
+        </div>
       </header>
-      <section className="dashboard-stats" aria-label="Career workspace overview">
-        <article className="stat-card"><div><strong>{reports.length}</strong><span>Interview reports</span></div><small>Role specific practice</small></article>
-        <article className="stat-card"><div><strong>{applications.length}</strong><span>Applications</span></div><small>Opportunities in your tracker</small></article>
-        <article className="stat-card"><div><strong>{activeApplications}</strong><span>In progress</span></div><small>Applied or interviewing</small></article>
+      <section className="dashboard-stats home-stats" aria-label="Your career activity" aria-busy={loading}>
+        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">Q</span><div><strong>{loading ? "—" : reports.length}</strong><span>Practice reports</span></div><small>Interview prep saved</small></article>
+        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">↗</span><div><strong>{loading ? "—" : applications.length}</strong><span>Applications</span></div><small>Roles in your tracker</small></article>
+        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">◎</span><div><strong>{loading ? "—" : interviewingApplications}</strong><span>Interviewing</span></div><small>Moving through the process</small></article>
+        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">✳</span><div><strong>{loading ? "—" : offers}</strong><span>Offers</span></div><small>Recorded in your tracker</small></article>
       </section>
-      <section className="home-feature-grid" aria-label="Career tools">
-        <Link className="home-feature-card" to="/interview-prep"><span className="feature-kicker">PRACTICE</span><h2>Interview questions</h2><p>Generate role specific questions and answer guidance from a job description.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
-        <Link className="home-feature-card" to="/resume-builder"><span className="feature-kicker">BUILD</span><h2>Resume builder</h2><p>Turn your experience into a clear, editable resume draft.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
-        <Link className="home-feature-card" to="/roadmap"><span className="feature-kicker">PLAN</span><h2>Career roadmap</h2><p>Get a practical plan with focused stages, actions, and milestones.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
+      <section className="home-section" aria-labelledby="tools-heading">
+        <div className="home-section-heading"><div><p className="eyebrow">YOUR TOOLKIT</p><h2 id="tools-heading">Choose your next step</h2></div><p>Practical tools for every stage of your career journey.</p></div>
+        <div className="home-feature-grid" aria-label="Career tools">
+          <Link className="home-feature-card home-feature-interview" to="/interview-prep"><span className="feature-icon" aria-hidden="true">01</span><span className="feature-kicker">PRACTICE</span><h3>Interview preparation</h3><p>Practice questions shaped around a role and your experience.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
+          <Link className="home-feature-card home-feature-resume" to="/resume-builder"><span className="feature-icon" aria-hidden="true">02</span><span className="feature-kicker">BUILD</span><h3>Resume builder</h3><p>Turn your real experience into a clear, editable first draft.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
+          <Link className="home-feature-card home-feature-roadmap" to="/roadmap"><span className="feature-icon" aria-hidden="true">03</span><span className="feature-kicker">PLAN</span><h3>Career roadmap</h3><p>Break a career goal into realistic steps and milestones.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
+        </div>
       </section>
+      <aside className="home-promo" aria-label="Featured Career Sathi tool">
+        <div className="promo-art" aria-hidden="true"><span>CV</span><i /><i /><i /></div>
+        <div className="promo-copy"><span className="promo-label">FEATURED CAREER SATHI TOOL</span><h2>Make your experience easy to see.</h2><p>Build a resume draft from your experience, then review and edit every detail.</p></div>
+        <Link className="promo-link" to="/resume-builder">Explore resume builder <span aria-hidden="true">→</span></Link>
+      </aside>
       {error && <p className="form-error workspace-error" role="alert">{error}</p>}
       <section className="career-card applications-card" id="applications" aria-labelledby="applications-title">
         <div className="application-heading"><div><p className="eyebrow">STAY ORGANIZED</p><h2 id="applications-title">Application tracker</h2></div><span className="application-count">{applications.length} tracked</span></div>
