@@ -2186,10 +2186,155 @@ button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
 
 /* Quiet dashboard finish */
 :root {
+  --forest: #176744;
+  --forest-deep: #104d34;
+  --forest-soft: #eaf4ec;
   --paper: #f7f8f6;
   --line: #e7ebe6;
   --line-strong: #dce3dc;
   --shadow: 0 8px 24px rgba(24, 51, 37, 0.035);
+}
+
+/* Consistent focus, hover, and responsive behavior across the workspace */
+.auth-brand::after {
+  position: absolute;
+  z-index: -1;
+  border: 1px solid rgba(234, 244, 236, .08);
+  border-radius: 50%;
+  content: "";
+}
+
+.mini-list li::before {
+  top: 0.48em;
+  right: auto;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  background: transparent;
+  mask-image: none;
+}
+
+.workspace-brand {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  border-radius: 10px;
+}
+
+.workspace-brand .brand-logo-compact {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+
+.workspace-user {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.workspace-avatar {
+  display: grid;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 1px solid #dce9df;
+  border-radius: 50%;
+  background: #eff6f0;
+  color: var(--forest-deep);
+  font-size: .78rem;
+  font-weight: 750;
+}
+
+.nav-link-index {
+  margin-right: 7px;
+  color: #98a69c;
+  font-size: .62rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace-nav-link.is-active .nav-link-index { color: #56836a; }
+.workspace-signout { transition: border-color 150ms ease, background 150ms ease, color 150ms ease; }
+.workspace-signout:hover:not(:disabled) { border-color: #c5d7c8; background: #f7faf7; color: var(--forest-deep); }
+.primary-btn:active:not(:disabled), .secondary-btn:active:not(:disabled) { transform: translateY(0); }
+
+.home-intro {
+  position: relative;
+  isolation: isolate;
+  max-width: none;
+  overflow: hidden;
+  padding: clamp(24px, 4vw, 42px);
+  border: 1px solid #e2eae2;
+  border-radius: 20px;
+  background: linear-gradient(115deg, #fff 0%, #f4f8f3 100%);
+}
+
+.home-intro::after {
+  position: absolute;
+  z-index: -1;
+  top: -95px;
+  right: -40px;
+  width: 250px;
+  height: 250px;
+  border: 1px solid rgba(77, 130, 93, .12);
+  border-radius: 50%;
+  box-shadow: 0 0 0 30px rgba(77, 130, 93, .035), 0 0 0 65px rgba(77, 130, 93, .025);
+  content: "";
+  pointer-events: none;
+}
+
+.home-feature-card {
+  min-height: 185px;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(24, 51, 37, .035);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.home-feature-card:hover {
+  border-color: #b8cfbd;
+  box-shadow: 0 12px 28px rgba(24, 51, 37, .09);
+}
+
+.home-feature-card:focus-visible {
+  outline: 3px solid rgba(23, 103, 68, .28);
+  outline-offset: 3px;
+}
+
+.stat-card, .career-card, .privacy-card { box-shadow: var(--shadow); }
+.stat-card { transition: border-color 160ms ease, transform 160ms ease; }
+.stat-card:hover { transform: translateY(-1px); border-color: #cbd9cd; }
+
+.application-form input:focus,
+.application-actions select:focus,
+.resume-builder-form input:focus,
+.resume-builder-form textarea:focus,
+.report-form textarea:focus {
+  outline: 3px solid rgba(23, 103, 68, .14);
+  outline-offset: 1px;
+  border-color: #72a185;
+}
+
+.application-actions select { cursor: pointer; }
+.application-item { transition: background 150ms ease; }
+.application-item:hover { background: #fcfdfb; }
+
+@media (max-width: 760px) {
+  .workspace-nav { flex-wrap: wrap; justify-content: flex-start; padding-top: 8px; padding-bottom: 8px; }
+  .workspace-nav-links { flex: 1 1 65%; }
+  .workspace-account { margin-left: auto; }
+  .workspace-nav-link { min-height: 40px; }
+}
+
+@media (max-width: 480px) {
+  .workspace-nav { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 10px; }
+  .workspace-nav-links { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+  .workspace-account { grid-column: 1 / -1; grid-row: 3; margin: 0; padding-top: 6px; border-top: 1px solid var(--line); }
+  .workspace-user { display: flex; }
+  .home-intro { padding: 23px 19px; }
 }
 
 .career-page {
