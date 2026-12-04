@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
+import BrandLogo from "../../components/BrandLogo";
 
 function PrivacyPolicy() {
   return (
     <main className="privacy-page">
       <header className="privacy-header">
-        <Link className="privacy-brand" to="/" aria-label="Career Sathi home"><img src="/career-sathi-logo.png" alt="Career Sathi" /></Link>
+        <Link className="privacy-brand" to="/" aria-label="Career Sathi home"><BrandLogo /></Link>
         <Link to="/login">Sign in</Link>
       </header>
 

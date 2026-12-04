@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { askCareerAssistant } from "../services/auth.api";
+import BrandLogo from "../../../components/BrandLogo";
 
 const WELCOME_MESSAGE = {
   role: "assistant",
@@ -62,7 +63,7 @@ function CareerGuide() {
       {open && (
         <aside className="career-guide-panel" id="career-guide-panel" aria-label="AI career guide">
           <header className="guide-header">
-            <img className="guide-avatar" src="/career-sathi-logo.png" alt="" />
+            <BrandLogo className="guide-avatar" compact />
             <div><strong>Your career guide</strong><span>App help and career questions</span></div>
             <button type="button" className="guide-close" onClick={() => setOpen(false)} aria-label="Close guide">x</button>
           </header>
