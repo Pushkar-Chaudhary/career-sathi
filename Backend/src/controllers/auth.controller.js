@@ -4,11 +4,14 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const tokenBlacklistModel=require("../models/blacklist.model")
 const { hashSessionToken } = require('../utils/session-token');
-const { createHash, randomBytes } = require('node:crypto');
-const { isEmailConfigured, sendPasswordResetEmail } = require('../services/email.service');
+const { createHash, randomBytes, randomInt, timingSafeEqual } = require('node:crypto');
+const { isEmailConfigured, sendPasswordResetEmail, sendEmailVerificationCode } = require('../services/email.service');
 
 const SESSION_DURATION_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_DURATION_MS = 30 * 60 * 1000;
+const EMAIL_VERIFICATION_DURATION_MS = 10 * 60 * 1000;
+const EMAIL_VERIFICATION_RESEND_COOLDOWN_MS = 60 * 1000;
+const EMAIL_VERIFICATION_MAX_ATTEMPTS = 5;
 
 function normalizeEmail(value) {
     return typeof value === 'string' ? value.trim().toLowerCase() : '';
@@ -98,6 +101,7 @@ async function resetPasswordController(req, res) {
 // ==================== REGISTER ====================
 
 async function registerUserController(req, res) {
+    let createdUserId = null;
     try {
         const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
         const email = normalizeEmail(req.body?.email);
@@ -131,41 +135,41 @@ async function registerUserController(req, res) {
 
         // Hash password
         const hash = await bcrypt.hash(password, 12);
+        if (!isEmailConfigured()) {
+            return res.status(503).json({ message: 'Email verification is not configured yet. Please contact the site administrator.' });
+        }
 
         // Create user
         const user = await userModel.create({
             username,
             email,
-            password: hash
+            password: hash,
+            emailVerified: false
         });
-
-        // Create JWT
-        const token = jwt.sign(
-            {
-                id: user._id,
-                username: user.username,
-                authVersion: user.authVersion || 0
-            },
-            process.env.JWT_SECRET,
-            {
-                expiresIn: "1d"
+        createdUserId = user._id;
+        const code = String(randomInt(0, 1000000)).padStart(6, '0');
+        const codeHash = createHash('sha256').update(code).digest('hex');
+        await userModel.updateOne({ _id: user._id }, {
+            $set: {
+                emailVerificationCodeHash: codeHash,
+                emailVerificationExpiresAt: new Date(Date.now() + EMAIL_VERIFICATION_DURATION_MS),
+                emailVerificationAttempts: 0,
+                emailVerificationLastSentAt: new Date()
             }
-        );
-
-        // Store token in cookie
-        res.cookie("token", token, getSessionCookieOptions());
+        });
+        await sendEmailVerificationCode({ to: email, code });
 
         // Send response
         return res.status(201).json({
-            message: "User registered successfully",
-            user: {
-                id: user._id,
-                username: user.username,
-                email: user.email
-            }
+            message: "Account created. Enter the 6-digit code sent to your email.",
+            verificationRequired: true,
+            email
         });
 
     } catch (error) {
+        if (createdUserId) {
+            await userModel.deleteOne({ _id: createdUserId }).catch(() => {});
+        }
         if (error?.code === 11000) {
             return res.status(409).json({ message: 'Account already exists with this email or username.' });
         }
@@ -198,6 +202,13 @@ async function loginUserController(req, res) {
         if (!user) {
             return res.status(400).json({
                 message: "Invalid email or password"
+            });
+        }
+        if (user.emailVerified === false) {
+            return res.status(403).json({
+                message: "Verify your email before signing in.",
+                verificationRequired: true,
+                email
             });
         }
 
@@ -280,11 +291,104 @@ res.status(200).json({
     }
 })
 }
+
+async function verifyEmailController(req, res) {
+    const email = normalizeEmail(req.body?.email);
+    const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+    if (!/^[0-9]{6}$/.test(code) || email.length > 254) {
+        return res.status(400).json({ message: 'Enter a valid 6-digit verification code.' });
+    }
+
+    try {
+        const user = await userModel.findOne({ email }).select('+emailVerificationCodeHash +emailVerificationExpiresAt +emailVerificationAttempts');
+        if (!user || user.emailVerified !== false) {
+            return res.status(400).json({ message: 'This verification code is invalid or has expired.' });
+        }
+        if (!user.emailVerificationExpiresAt || user.emailVerificationExpiresAt <= new Date()) {
+            return res.status(400).json({ message: 'This verification code has expired. Request a new code.' });
+        }
+        if ((user.emailVerificationAttempts || 0) >= EMAIL_VERIFICATION_MAX_ATTEMPTS) {
+            return res.status(429).json({ message: 'Too many incorrect attempts. Request a new code.' });
+        }
+
+        const suppliedHash = createHash('sha256').update(code).digest('hex');
+        const storedHash = user.emailVerificationCodeHash || '';
+        const suppliedBuffer = Buffer.from(suppliedHash);
+        const storedBuffer = Buffer.from(storedHash);
+        const matches = suppliedBuffer.length === storedBuffer.length && timingSafeEqual(suppliedBuffer, storedBuffer);
+        if (!matches) {
+            await userModel.updateOne({ _id: user._id }, { $inc: { emailVerificationAttempts: 1 } });
+            return res.status(400).json({ message: 'That verification code is incorrect.' });
+        }
+
+        const verifiedUser = await userModel.findOneAndUpdate(
+            { _id: user._id, emailVerified: false },
+            {
+                $set: { emailVerified: true },
+                $unset: {
+                    emailVerificationCodeHash: 1,
+                    emailVerificationExpiresAt: 1,
+                    emailVerificationAttempts: 1,
+                    emailVerificationLastSentAt: 1
+                }
+            },
+            { returnDocument: 'after' }
+        );
+        if (!verifiedUser) return res.status(400).json({ message: 'This verification code is invalid or has expired.' });
+
+        const token = jwt.sign(
+            { id: verifiedUser._id, username: verifiedUser.username, authVersion: verifiedUser.authVersion || 0 },
+            process.env.JWT_SECRET,
+            { expiresIn: '1d' }
+        );
+        res.cookie('token', token, getSessionCookieOptions());
+        return res.status(200).json({
+            message: 'Email verified successfully.',
+            user: { id: verifiedUser._id, username: verifiedUser.username, email: verifiedUser.email }
+        });
+    } catch (error) {
+        console.error('Email verification failed:', error?.name || 'Error', error?.code || 'unknown');
+        return res.status(500).json({ message: 'Unable to verify your email right now. Please try again.' });
+    }
+}
+
+async function resendEmailVerificationController(req, res) {
+    const email = normalizeEmail(req.body?.email);
+    const genericResponse = { message: 'If an unverified account exists for that email, a new code has been sent.' };
+    if (!email || email.length > 254) return res.status(200).json(genericResponse);
+    if (!isEmailConfigured()) return res.status(503).json({ message: 'Email verification is not configured yet. Please contact the site administrator.' });
+
+    try {
+        const user = await userModel.findOne({ email }).select('+emailVerificationLastSentAt');
+        if (!user || user.emailVerified !== false) return res.status(200).json(genericResponse);
+        if (user.emailVerificationLastSentAt && Date.now() - user.emailVerificationLastSentAt.getTime() < EMAIL_VERIFICATION_RESEND_COOLDOWN_MS) {
+            return res.status(429).json({ message: 'Please wait one minute before requesting another code.' });
+        }
+
+        const code = String(randomInt(0, 1000000)).padStart(6, '0');
+        const codeHash = createHash('sha256').update(code).digest('hex');
+        await userModel.updateOne({ _id: user._id }, {
+            $set: {
+                emailVerificationCodeHash: codeHash,
+                emailVerificationExpiresAt: new Date(Date.now() + EMAIL_VERIFICATION_DURATION_MS),
+                emailVerificationAttempts: 0,
+                emailVerificationLastSentAt: new Date()
+            }
+        });
+        await sendEmailVerificationCode({ to: email, code });
+        return res.status(200).json(genericResponse);
+    } catch (error) {
+        console.error('Email verification code could not be sent:', error?.message || 'unknown error');
+        return res.status(200).json(genericResponse);
+    }
+}
 // ==================== EXPORT ====================
 
 module.exports = {
     registerUserController,
     loginUserController,
+    verifyEmailController,
+    resendEmailVerificationController,
     requestPasswordResetController,
     resetPasswordController,
     logoutUserController,

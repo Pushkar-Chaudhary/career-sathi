@@ -35,4 +35,15 @@ async function sendPasswordResetEmail({ to, resetUrl }) {
   });
 }
 
-module.exports = { isEmailConfigured, sendPasswordResetEmail };
+async function sendEmailVerificationCode({ to, code }) {
+  const transport = createTransport();
+  await transport.sendMail({
+    from: process.env.EMAIL_FROM,
+    to,
+    subject: 'Verify your Career Sathi email',
+    text: `Your Career Sathi verification code is ${code}. It expires in 10 minutes.\n\nIf you did not create a Career Sathi account, you can ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto"><h2>Verify your email</h2><p>Enter this code in Career Sathi:</p><p style="font-size:32px;font-weight:700;letter-spacing:8px">${code}</p><p>This code expires in 10 minutes.</p><p>If you did not create a Career Sathi account, you can ignore this email.</p></div>`
+  });
+}
+
+module.exports = { isEmailConfigured, sendPasswordResetEmail, sendEmailVerificationCode };

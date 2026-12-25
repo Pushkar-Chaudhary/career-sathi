@@ -28,7 +28,7 @@ export const useAuth = () => {
         setLoading(true);
         try {
             const data = await register({ username, email, password });
-            setUser(data.user);
+            if (data.user) setUser(data.user);
             return data;
         } finally {
             setLoading(false);

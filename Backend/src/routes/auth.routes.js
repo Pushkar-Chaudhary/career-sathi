@@ -37,6 +37,20 @@ const limitPasswordResets = createRateLimit({
     windowMs: 60 * 60 * 1000,
     message: 'Too many password reset attempts. Please try again later.'
 });
+const limitEmailVerification = createRateLimit({
+    action: 'auth-email-verification',
+    keyFromRequest: clientKey,
+    maxRequests: 10,
+    windowMs: 15 * 60 * 1000,
+    message: 'Too many verification attempts. Please wait before trying again.'
+});
+const limitEmailVerificationResends = createRateLimit({
+    action: 'auth-email-verification-resend',
+    keyFromRequest: clientKey,
+    maxRequests: 5,
+    windowMs: 60 * 60 * 1000,
+    message: 'Too many code requests. Please wait before trying again.'
+});
 
 authRouter.post(
     "/register",
@@ -54,6 +68,8 @@ authRouter.post(
 
 authRouter.post('/forgot-password', requireTrustedOrigin, limitPasswordResetRequests, authController.requestPasswordResetController);
 authRouter.post('/reset-password', requireTrustedOrigin, limitPasswordResets, authController.resetPasswordController);
+authRouter.post('/verify-email', requireTrustedOrigin, limitEmailVerification, authController.verifyEmailController);
+authRouter.post('/resend-verification', requireTrustedOrigin, limitEmailVerificationResends, authController.resendEmailVerificationController);
 
 authRouter.post("/logout", requireTrustedOrigin, authMiddleware.authUser, authController.logoutUserController);
 authRouter.get("/get-me", authMiddleware.authUser, authController.getMeController);

@@ -21,6 +21,11 @@ const userSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+    emailVerified: { type: Boolean, default: false },
+    emailVerificationCodeHash: { type: String, default: null, select: false },
+    emailVerificationExpiresAt: { type: Date, default: null, select: false },
+    emailVerificationAttempts: { type: Number, default: 0, select: false },
+    emailVerificationLastSentAt: { type: Date, default: null, select: false },
     passwordResetTokenHash: { type: String, default: null, select: false },
     passwordResetExpiresAt: { type: Date, default: null, select: false },
     authVersion: { type: Number, default: 0 }

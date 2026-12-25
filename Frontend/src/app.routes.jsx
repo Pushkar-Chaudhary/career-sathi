@@ -8,6 +8,7 @@ import ProtectedRoute from "./features/auth/pages/ProtectedRoute";
 import PrivacyPolicy from "./features/privacy/PrivacyPolicy";
 import ForgotPassword from "./features/auth/pages/ForgotPassword";
 import ResetPassword from "./features/auth/pages/ResetPassword";
+import VerifyEmail from "./features/auth/pages/VerifyEmail";
 import WorkspaceLayout from "./features/auth/pages/WorkspaceLayout";
 import InterviewPrep from "./features/auth/pages/InterviewPrep";
 import ResumeBuilderPage from "./features/auth/pages/ResumeBuilderPage";
@@ -33,6 +34,10 @@ export const router = createBrowserRouter([
   {
     path: "/reset-password",
     element: <GuestRoute><ResetPassword /></GuestRoute>,
+  },
+  {
+    path: "/verify-email",
+    element: <GuestRoute><VerifyEmail /></GuestRoute>,
   },
   {
     element: <ProtectedRoute />,

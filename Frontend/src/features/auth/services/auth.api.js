@@ -5,6 +5,14 @@ export async function register({username,email,password}){
     })
     return response.data
 }
+export async function verifyEmail({email, code}) {
+    const response = await api.post('/api/auth/verify-email', { email, code });
+    return response.data;
+}
+export async function resendEmailVerification(email) {
+    const response = await api.post('/api/auth/resend-verification', { email });
+    return response.data;
+}
 export async function login({email,password}){
     const response = await api.post("/api/auth/login",{
     email,password})

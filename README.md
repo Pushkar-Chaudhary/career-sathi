@@ -19,7 +19,7 @@ Career Sathi is a career preparation workspace for job seekers. Users can create
 ## Setup
 
 1. Install dependencies: `npm ci --prefix Backend` and `npm ci --prefix Frontend`.
-2. Edit `Backend/.env` and set `MONGO_URI`, a random `JWT_SECRET` of at least 32 characters, and `GOOGLE_GENAI_API_KEY`. To enable password reset emails, also set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `EMAIL_FROM` using credentials from your email provider. Use an SMTP submission port such as 587 (STARTTLS) or 465 (TLS).
+2. Edit `Backend/.env` and set `MONGO_URI`, a random `JWT_SECRET` of at least 32 characters, and `GOOGLE_GENAI_API_KEY`. For email verification and password resets, set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_USER` and `EMAIL_FROM` to the Gmail address, and `SMTP_PASS` to a Gmail App Password. Create an App Password at https://myaccount.google.com/apppasswords; never use or commit the ordinary account password.
 3. Keep `NODE_ENV=development` for local work. Production also requires `FRONTEND_URL` containing the exact HTTPS frontend origin, with no trailing slash; multiple allowed origins can be comma-separated.
 4. Optionally create `Frontend/.env.local` with `VITE_API_URL=http://localhost:3000` if your local API is on a different origin. Never put backend secrets in frontend variables.
 5. Start both services from the repository root with `npm run dev`. The frontend is at `http://localhost:5173`; the API is at `http://localhost:3000` and its health endpoint is `/health`.

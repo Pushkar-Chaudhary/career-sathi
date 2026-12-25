@@ -16,8 +16,12 @@ function Register() {
     event.preventDefault();
     setError("");
     try {
-      await handleRegister({ username, email, password });
-      navigate("/");
+      const data = await handleRegister({ username, email, password });
+      if (data?.verificationRequired) {
+          navigate("/verify-email", { state: { email: data.email } });
+      } else {
+          navigate("/");
+      }
     } catch (requestError) {
       setError(requestError.response?.data?.message || "Unable to create your account. Please try again.");
     }
