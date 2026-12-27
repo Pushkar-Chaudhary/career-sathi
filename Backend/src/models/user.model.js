@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { CAREER_STAGES, GOAL_MAX_LENGTH } = require('../utils/profile');
 
 const userSchema = new mongoose.Schema({
     username: {
@@ -28,7 +29,13 @@ const userSchema = new mongoose.Schema({
     emailVerificationLastSentAt: { type: Date, default: null, select: false },
     passwordResetTokenHash: { type: String, default: null, select: false },
     passwordResetExpiresAt: { type: Date, default: null, select: false },
-    authVersion: { type: Number, default: 0 }
+    authVersion: { type: Number, default: 0 },
+    // Optional: accounts created before onboarding existed have no profile.
+    profile: {
+        stage: { type: String, enum: CAREER_STAGES },
+        goal: { type: String, trim: true, maxlength: GOAL_MAX_LENGTH },
+        weeklyHours: { type: Number, min: 1, max: 40 }
+    }
 });
 
 const userModel = mongoose.model('users', userSchema);

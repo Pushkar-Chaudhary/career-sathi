@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { MessageCircleQuestionMark, SendHorizontal, X } from "lucide-react";
+import { AIConsent, Alert } from "../../../components/ui";
+import { messageFrom } from "../../../lib/format";
 import { askCareerAssistant } from "../services/auth.api";
-import BrandLogo from "../../../components/BrandLogo";
 
 const WELCOME_MESSAGE = {
   role: "assistant",
-  content: "Hi! Ask me about interview practice, your resume, career planning, or using this workspace.",
+  content: "Namaste! Ask me about interviews, your resume, planning a career, or how to use Career Sathi.",
 };
 
-const QUICK_QUESTIONS = [
-  "How do I build a resume?",
-  "What is the match score?",
-  "How do I track an application?",
-];
+const QUICK_QUESTIONS = ["How do I choose between two careers?", "What does the match score mean?", "What should I ask in an interview?"];
 
 function CareerGuide() {
   const [open, setOpen] = useState(false);
@@ -22,10 +19,19 @@ function CareerGuide() {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const endOfMessages = useRef(null);
+  const launcher = useRef(null);
+  const input = useRef(null);
 
   useEffect(() => {
-    if (open) endOfMessages.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (open) endOfMessages.current?.scrollIntoView({ block: "nearest" });
   }, [messages, open]);
+
+  useEffect(() => { if (open) input.current?.focus({ preventScroll: true }); }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    launcher.current?.focus();
+  };
 
   const onAsk = async (event) => {
     event.preventDefault();
@@ -47,7 +53,7 @@ function CareerGuide() {
     } catch (requestError) {
       setMessages(previousMessages);
       setQuestion(content);
-      setError(requestError.response?.data?.message || "I couldn't get an answer right now. Please try again.");
+      setError(messageFrom(requestError, "I couldn't get an answer right now. Please try again."));
     } finally {
       setSending(false);
     }
@@ -55,44 +61,26 @@ function CareerGuide() {
 
   return (
     <>
-      <button className={`guide-launcher${open ? " is-open" : ""}`} type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="career-guide-panel">
-        <span className="guide-launcher-icon" aria-hidden="true">{open ? "x" : "AI"}</span>
-        <span>{open ? "Close guide" : "Ask AI"}</span>
+      <button className="guide-launcher" type="button" ref={launcher} onClick={() => setOpen((value) => !value)} aria-expanded={open} aria-controls="career-guide-panel">
+        <MessageCircleQuestionMark aria-hidden="true" /><span>Ask the guide</span>
       </button>
-
       {open && (
-        <aside className="career-guide-panel" id="career-guide-panel" aria-label="AI career guide">
-          <header className="guide-header">
-            <BrandLogo className="guide-avatar" compact />
-            <div><strong>Your career guide</strong><span>App help and career questions</span></div>
-            <button type="button" className="guide-close" onClick={() => setOpen(false)} aria-label="Close guide">x</button>
-          </header>
-
+        <aside className="guide" id="career-guide-panel" aria-label="Career guide" onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
+          <header><div><h2>Career guide</h2><p>Answers are written by AI</p></div><button type="button" className="icon-btn" onClick={close} aria-label="Close guide"><X aria-hidden="true" /></button></header>
           <div className="guide-messages" aria-live="polite" aria-relevant="additions text">
-            {messages.map((message, index) => (
-              <p className={`guide-message ${message.role === "user" ? "is-user" : "is-assistant"}`} key={`${message.role}-${index}`}>{message.content}</p>
-            ))}
-            {sending && <p className="guide-message is-assistant guide-typing" role="status">Thinking...</p>}
+            {messages.map((message, index) => <p className={message.role === "user" ? "is-user" : undefined} key={`${message.role}-${index}`}>{message.content}</p>)}
+            {sending && <p role="status">Thinking…</p>}
+            {messages.length === 1 && !sending && <div className="guide-suggestions">{QUICK_QUESTIONS.map((item) => <button key={item} type="button" onClick={() => { setQuestion(item); input.current?.focus(); }}>{item}</button>)}</div>}
             <div ref={endOfMessages} />
           </div>
-
-          {messages.length === 1 && (
-            <div className="guide-quick-questions" aria-label="Suggested questions">
-              {QUICK_QUESTIONS.map((item) => <button key={item} type="button" onClick={() => setQuestion(item)}>{item}</button>)}
-            </div>
-          )}
-
-          {error && <p className="guide-error" role="alert">{error}</p>}
-          <form className="guide-form" onSubmit={onAsk}>
-            <label className="guide-consent">
-              <input type="checkbox" checked={consentToAI} onChange={(event) => setConsentToAI(event.target.checked)} />
-              <span>I am 18+ and agree to send my messages to Google Gemini. <Link to="/privacy" target="_blank" rel="noreferrer">Privacy</Link></span>
-            </label>
+          <form onSubmit={onAsk}>
+            <Alert>{error}</Alert>
+            {!consentToAI || messages.length === 1 ? <AIConsent checked={consentToAI} onChange={setConsentToAI}>send my messages to Google Gemini</AIConsent> : null}
             <div className="guide-composer">
-              <input value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1500} placeholder="Ask about the app or your next step" aria-label="Your question" />
-              <button type="submit" disabled={sending || !consentToAI || !question.trim()} aria-label="Send question">Send</button>
+              <input ref={input} value={question} onChange={(event) => setQuestion(event.target.value)} maxLength={1500} placeholder="Type your question" aria-label="Your question" />
+              <button type="submit" className="btn btn-primary" disabled={sending || !consentToAI || !question.trim()} aria-label="Send question"><SendHorizontal aria-hidden="true" /></button>
             </div>
-            <small>Chats stay in this browser session and are not saved to your account.</small>
+            <small>This chat is not saved to your account.</small>
           </form>
         </aside>
       )}

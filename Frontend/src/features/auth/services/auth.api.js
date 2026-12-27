@@ -64,3 +64,9 @@ export async function createCareerRoadmap({goal, currentLevel, skills, weeklyHou
     const response = await api.post("/api/ai/roadmap", {goal, currentLevel, skills, weeklyHours, consentToAI})
     return response.data
 }
+
+
+export async function updateProfile({stage, goal, weeklyHours}) {
+    const response = await api.patch("/api/auth/profile", {stage, goal, weeklyHours})
+    return response.data
+}

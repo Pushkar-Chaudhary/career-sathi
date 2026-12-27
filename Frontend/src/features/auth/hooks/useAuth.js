@@ -1,56 +1,28 @@
-
 import { useContext } from "react";
 import { AuthContext } from "../auth.context";
-import { login, register, logout } from "../services/auth.api";
+import { login, logout, register, updateProfile, verifyEmail } from "../services/auth.api";
 
 export const useAuth = () => {
-    const context = useContext(AuthContext);
+  const { user, setUser, loading, sessionError, retrySession } = useContext(AuthContext);
 
-    const {
-        user,
-        setUser,
-        loading,
-        setLoading
-    } = context;
+  const withUser = async (request) => {
+    const data = await request;
+    if (data.user) setUser(data.user);
+    return data;
+  };
 
-    const handleLogin = async ({ email, password }) => {
-        setLoading(true);
-        try {
-            const data = await login({ email, password });
-            setUser(data.user);
-            return data;
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleRegister = async ({ username, email, password }) => {
-        setLoading(true);
-        try {
-            const data = await register({ username, email, password });
-            if (data.user) setUser(data.user);
-            return data;
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const handleLogout = async () => {
-        setLoading(true);
-        try {
-            await logout();
-            setUser(null);
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    return {
-        user,
-        loading,
-        handleLogin,
-        handleRegister,
-        handleLogout
-    };
+  return {
+    user,
+    loading,
+    sessionError,
+    retrySession,
+    handleLogin: (credentials) => withUser(login(credentials)),
+    handleRegister: (details) => withUser(register(details)),
+    handleVerifyEmail: (details) => withUser(verifyEmail(details)),
+    handleProfile: (profile) => withUser(updateProfile(profile)),
+    handleLogout: async () => {
+      await logout();
+      setUser(null);
+    },
+  };
 };
-

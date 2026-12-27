@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const tokenBlacklistModel=require("../models/blacklist.model")
 const { hashSessionToken } = require('../utils/session-token');
+const { parseProfile, toPublicUser } = require('../utils/profile');
 const { createHash, randomBytes, randomInt, timingSafeEqual } = require('node:crypto');
 const { isEmailConfigured, sendPasswordResetEmail, sendEmailVerificationCode } = require('../services/email.service');
 
@@ -243,11 +244,7 @@ async function loginUserController(req, res) {
         // Send response
         return res.status(200).json({
             message: "User logged in successfully",
-            user: {
-                id: user._id,
-                username: user.username,
-                email: user.email
-            }
+            user: toPublicUser(user)
         });
 
     } catch (error) {
@@ -284,12 +281,26 @@ const user = await userModel.findById(req.user.id)
 if (!user) return res.status(404).json({ message: 'Account not found.' });
 res.status(200).json({
     message:"user details fetched successfully",
-    user:{
-        id: user._id,
-        username:user.username,
-        email:user.email
-    }
+    user: toPublicUser(user)
 })
+}
+
+async function updateProfileController(req, res) {
+    const { profile, message } = parseProfile(req.body);
+    if (message) return res.status(400).json({ message });
+
+    try {
+        const user = await userModel.findOneAndUpdate(
+            { _id: req.user.id },
+            { $set: { profile } },
+            { returnDocument: 'after', runValidators: true }
+        );
+        if (!user) return res.status(404).json({ message: 'Account not found.' });
+        return res.status(200).json({ user: toPublicUser(user) });
+    } catch (error) {
+        console.error('Profile update failed:', error?.name || 'Error', error?.code || 'unknown');
+        return res.status(500).json({ message: 'Could not save your profile. Please try again.' });
+    }
 }
 
 async function verifyEmailController(req, res) {
@@ -344,7 +355,7 @@ async function verifyEmailController(req, res) {
         res.cookie('token', token, getSessionCookieOptions());
         return res.status(200).json({
             message: 'Email verified successfully.',
-            user: { id: verifiedUser._id, username: verifiedUser.username, email: verifiedUser.email }
+            user: toPublicUser(verifiedUser)
         });
     } catch (error) {
         console.error('Email verification failed:', error?.name || 'Error', error?.code || 'unknown');
@@ -392,6 +403,7 @@ module.exports = {
     requestPasswordResetController,
     resetPasswordController,
     logoutUserController,
-    getMeController
+    getMeController,
+    updateProfileController
 };
 

@@ -1,20 +1,13 @@
-import { useContext } from "react";
-import { Navigate } from "react-router-dom";
-import { AuthContext } from "../auth.context";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import SessionGate from "./SessionGate";
 
-function GuestRoute({ children }) {
-  const { user, loading, sessionError, retrySession } = useContext(AuthContext);
-
-  if (loading) return <main className="auth-page">Loading...</main>;
-  if (sessionError) {
-    return (
-      <main className="auth-page" role="alert">
-        <p>Unable to connect to the server.</p>
-        <button type="button" onClick={retrySession}>Retry</button>
-      </main>
-    );
-  }
-  return user ? <Navigate to="/" replace /> : children;
+// Once someone is signed in this sends them on, so auth pages only set the user.
+function GuestRoute({ children, signedInTo }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (user) return <Navigate to={signedInTo || location.state?.from || "/dashboard"} replace />;
+  return <SessionGate>{children}</SessionGate>;
 }
 
 export default GuestRoute;

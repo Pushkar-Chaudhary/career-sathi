@@ -1,44 +1,42 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { requestPasswordReset } from '../services/auth.api';
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Alert, Field } from "../../../components/ui";
+import { messageFrom } from "../../../lib/format";
+import { validateEmail } from "../../../lib/validate";
+import { requestPasswordReset } from "../services/auth.api";
+import AuthLayout from "./AuthLayout";
 
 function ForgotPassword() {
-  const [email, setEmail] = useState('');
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault();
-    setError('');
-    setMessage('');
-    setLoading(true);
+    const problem = validateEmail(email);
+    setErrors({ email: problem });
+    setMessage("");
+    if (problem) return;
+    setBusy(true);
     try {
-      const result = await requestPasswordReset(email);
-      setMessage(result.message);
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Unable to send a reset link right now. Please try again.');
+      setMessage((await requestPasswordReset(email)).message);
+    } catch (error) {
+      setErrors({ form: messageFrom(error, "Unable to send a reset link right now. Please try again.") });
     } finally {
-      setLoading(false);
+      setBusy(false);
     }
   };
 
   return (
-    <main className="auth-page">
-      <section className="auth-panel auth-form-panel auth-standalone">
-        <Link className="auth-back-link" to="/login">← Back to sign in</Link>
-        <p className="auth-eyebrow">ACCOUNT RECOVERY</p>
-        <h1>Forgot your password?</h1>
-        <p className="auth-intro">Enter the email address on your account and we’ll send you a secure reset link.</p>
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" autoComplete="email" maxLength={254} placeholder="name@email.com" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          {error && <p className="form-error" role="alert">{error}</p>}
-          {message && <p className="form-success" role="status">{message}</p>}
-          <button className="primary-btn" type="submit" disabled={loading}>{loading ? 'Sending link…' : 'Send reset link'}</button>
-        </form>
-      </section>
-    </main>
+    <AuthLayout title="Reset your password" intro="Enter your account email and we will send a link to choose a new password." reached={2} footer={<p>Remembered it? <Link to="/login">Sign in</Link></p>}>
+      <form className="form" onSubmit={onSubmit} noValidate>
+        <Field label="Email" id="email" name="email" type="email" autoComplete="email" maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} error={errors.email} />
+        <Alert>{errors.form}</Alert>
+        <Alert kind="success">{message}</Alert>
+        <button className="btn btn-primary btn-large" type="submit" disabled={busy}>{busy ? "Sending link…" : "Send reset link"}</button>
+      </form>
+    </AuthLayout>
   );
 }
 

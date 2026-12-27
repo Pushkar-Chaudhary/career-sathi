@@ -1,6 +1,6 @@
 # Career Sathi
 
-Career Sathi is a career preparation workspace for job seekers. Users can create interview preparation reports, generate an editable resume draft, ask an in-app career guide, and track job applications.
+Career Sathi is a career companion for students and young professionals, particularly in Nepal. Anyone can explore career paths. Signed-in users can set a goal, build a career roadmap, create interview practice sets with a 7-day plan, generate an editable resume draft, ask an in-app career guide, and track job applications.
 
 ## Architecture
 
@@ -9,6 +9,19 @@ Career Sathi is a career preparation workspace for job seekers. Users can create
 - **Database:** MongoDB through Mongoose. Accounts, interview reports, application records, rate-limit counters, and revoked-session token hashes are stored in MongoDB.
 - **Authentication:** bcrypt password hashes and a signed, 24-hour JWT in an HTTP-only cookie. Protected API operations verify the session and scope personal records to the authenticated user.
 - **AI integration:** Google Gemini is called only by the backend. Resume and guide requests are not stored in the app database; interview report inputs and generated reports are stored in the user's account.
+
+## Frontend structure
+
+- `src/index.css` holds the design tokens and shared components; `src/style.css` holds page layouts. Crimson is reserved for progress on the trail.
+- `src/components/trail/` is the 3D hill used on the landing page, career paths, roadmap, onboarding and home page. `trailMath.js` defines its shape, `createTrailScene.js` draws it with Three.js in a lazily loaded chunk, and `TrailStatic.jsx` is the SVG version shown while that loads, without WebGL, or when the browser asks to save data. Idle motion stops under `prefers-reduced-motion`.
+- `src/features/explore/careerPaths.js` is the career path content. Review it, and its links to official bodies, regularly.
+- Saved roadmaps and ticked practice tasks are kept in the browser through `src/lib/deviceStore.js`, not in the database.
+
+| Route | Access |
+| --- | --- |
+| `/`, `/explore`, `/privacy` | Everyone |
+| `/login`, `/register`, `/verify-email`, `/forgot-password`, `/reset-password` | Signed-out visitors |
+| `/welcome`, `/dashboard`, `/roadmap`, `/interview-prep`, `/resume-builder`, `/applications`, `/settings` | Signed-in users |
 
 ## Requirements
 
@@ -37,7 +50,7 @@ The backend loads `Backend/.env` on startup and validates required configuration
 
 ## Authentication and data access
 
-Registration and login issue a signed session cookie. The cookie is HTTP-only, uses SameSite=Lax, and is Secure in production. Password reset requests send a single-use link that expires after 30 minutes; reset tokens are stored as hashes, reset sessions are invalidated, and responses do not reveal whether an email belongs to an account. Password reset email delivery requires the SMTP environment variables above. The API checks allowed origins on state-changing requests, rate-limits registration, login, and password reset by client IP, and rate-limits AI endpoints per signed-in user. Report and application queries include the authenticated user's ID; record updates and deletion are similarly scoped.
+Registration and login issue a signed session cookie. The cookie is HTTP-only, uses SameSite=Lax, and is Secure in production. Password reset requests send a single-use link that expires after 30 minutes; reset tokens are stored as hashes, reset sessions are invalidated, and responses do not reveal whether an email belongs to an account. Password reset email delivery requires the SMTP environment variables above. The API checks allowed origins on state-changing requests, rate-limits registration, login, and password reset by client IP, and rate-limits AI endpoints per signed-in user. Report and application queries include the authenticated user's ID; record updates and deletion are similarly scoped. `PATCH /api/auth/profile` stores an optional career profile (stage, goal, weekly hours) on the user; accounts without one keep working.
 
 ## Deployment
 

@@ -73,6 +73,7 @@ authRouter.post('/resend-verification', requireTrustedOrigin, limitEmailVerifica
 
 authRouter.post("/logout", requireTrustedOrigin, authMiddleware.authUser, authController.logoutUserController);
 authRouter.get("/get-me", authMiddleware.authUser, authController.getMeController);
+authRouter.patch("/profile", requireTrustedOrigin, authMiddleware.authUser, authController.updateProfileController);
 
 module.exports = authRouter;
 

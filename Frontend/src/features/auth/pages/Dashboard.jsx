@@ -1,117 +1,95 @@
 import { useEffect, useState } from "react";
+import { ArrowRight, Briefcase, MessagesSquare } from "lucide-react";
 import { Link } from "react-router-dom";
+import Trail from "../../../components/trail/Trail";
+import { Alert, EmptyState, Loading } from "../../../components/ui";
+import { readDevice } from "../../../lib/deviceStore";
+import { excerpt, formatDate, messageFrom } from "../../../lib/format";
+import Pipeline from "../../applications/Pipeline";
+import { STATUSES } from "../../applications/statuses";
+import { useAuth } from "../hooks/useAuth";
+import { getApplications } from "../services/applications.api";
 import { getInterviewReports } from "../services/auth.api";
-import { createApplication, deleteApplication, getApplications, updateApplicationStatus } from "../services/applications.api";
 
-const APPLICATION_STATUSES = ["saved", "applied", "interviewing", "offer", "rejected"];
-const formatDate = (value) => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
+// Every step is judged from something the person has actually done.
+function getJourney({ user, roadmap, reports, applications }) {
+  const goal = user.profile?.goal;
+  return [
+    { title: "Set a goal", done: Boolean(goal), detail: "Choose a role to aim for. You can change it later.", doneDetail: "Your goal is set. Update it whenever your plans change.", to: goal ? "/settings" : "/explore", link: "Explore career paths" },
+    { title: "Plan the route", done: Boolean(roadmap), detail: "Turn your goal into stages that fit your week, and save the plan.", doneDetail: "Your roadmap is saved. Open it to mark stages as you finish them.", to: "/roadmap", link: "Build a roadmap" },
+    { title: "Practise", done: reports.length > 0, detail: "Get questions and a 7-day plan for a role you like.", doneDetail: "You have a practice set. Go back to its questions and 7-day plan.", to: "/interview-prep", link: "Create a practice set" },
+    { title: "Apply", done: applications.some(({ status }) => status !== "saved"), detail: "Save a role you have found, then mark it applied when you send it.", doneDetail: "You have started applying. Keep each status up to date.", to: "/applications", link: "Track an application" },
+    { title: "Interview", done: applications.some(({ status }) => ["interviewing", "offer"].includes(status)), detail: "Keep applying, and move a role to Interviewing when you hear back.", doneDetail: "You have reached the interview stage. Practise for that role before the day.", to: "/applications", link: "Update your applications" },
+  ];
+}
 
 function Dashboard() {
-  const [reports, setReports] = useState([]);
-  const [applications, setApplications] = useState([]);
-  const [applicationForm, setApplicationForm] = useState({ role: "", company: "", jobUrl: "", notes: "" });
+  const { user } = useAuth();
+  const [data, setData] = useState({ reports: [], applications: [] });
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [selected, setSelected] = useState(null);
+  const roadmap = readDevice(user.id, "roadmap");
 
   useEffect(() => {
     let active = true;
     Promise.all([getInterviewReports(), getApplications()])
-      .then(([reportData, applicationData]) => {
-        if (!active) return;
-        setReports(reportData.reports);
-        setApplications(applicationData.applications);
-      })
-      .catch((requestError) => {
-        if (active) setError(requestError.response?.data?.message || "Could not load your workspace. Please refresh and try again.");
-      })
+      .then(([{ reports }, { applications }]) => { if (active) setData({ reports, applications }); })
+      .catch((requestError) => { if (active) setError(messageFrom(requestError, "Could not load your workspace. Refresh the page to try again.")); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
-  const onAddApplication = async (event) => {
-    event.preventDefault();
-    setError(""); setBusy(true);
-    try {
-      const { application } = await createApplication(applicationForm);
-      setApplications((current) => [application, ...current]);
-      setApplicationForm({ role: "", company: "", jobUrl: "", notes: "" });
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || "Could not save this application.");
-    } finally { setBusy(false); }
-  };
+  if (loading) return <main className="page" id="main"><Loading>Opening your workspace</Loading></main>;
 
-  const onChangeStatus = async (application, status) => {
-    setError("");
-    try {
-      const { application: updated } = await updateApplicationStatus(application._id, status);
-      setApplications((current) => current.map((item) => item._id === updated._id ? updated : item));
-    } catch (requestError) { setError(requestError.response?.data?.message || "Could not update this application."); }
-  };
-
-  const onDeleteApplication = async (id) => {
-    if (!window.confirm("Remove this opportunity from your tracker?")) return;
-    setError("");
-    try {
-      await deleteApplication(id);
-      setApplications((current) => current.filter((item) => item._id !== id));
-    } catch (requestError) { setError(requestError.response?.data?.message || "Could not remove this application."); }
-  };
-
-  const interviewingApplications = applications.filter((item) => item.status === "interviewing").length;
-  const offers = applications.filter((item) => item.status === "offer").length;
+  const { reports, applications } = data;
+  const journey = getJourney({ user, roadmap, reports, applications });
+  const done = journey.filter((step) => step.done).length;
+  const nextIndex = journey.findIndex((step) => !step.done);
+  const shown = selected ?? (nextIndex < 0 ? journey.length - 1 : nextIndex);
+  const step = journey[shown];
+  const recent = applications.slice(0, 4);
 
   return (
-    <main className="career-page workspace-page">
-      <header className="page-intro home-intro">
-        <div className="home-intro-copy">
-          <p className="eyebrow"><span className="home-live-dot" /> YOUR CAREER WORKSPACE</p>
-          <h1>Make your next move with confidence.</h1>
-          <p>One place to prepare, keep track, and make steady progress toward work that fits.</p>
-          <Link className="home-primary-link" to="/interview-prep">Prepare for an interview <span aria-hidden="true">→</span></Link>
+    <main className="page dashboard" id="main">
+      <Alert>{error}</Alert>
+      <section className="journey">
+        <div className="journey-copy">
+          <h1>Namaste, {user.username}</h1>
+          <p>{user.profile?.goal ? <>You are aiming for <b>{user.profile.goal}</b>. <Link to="/settings">Change</Link></> : "Tell us where you are heading and we will shape your workspace around it."}</p>
+          {!user.profile && <Link to="/welcome">Set up your profile</Link>}
+          {!error && (
+            <div className="next-step" aria-live="polite">
+              <p>{step.done ? "Done" : shown === nextIndex ? "Your next step" : "Coming up"}</p>
+              <h2>{step.title}</h2>
+              <p>{step.done ? step.doneDetail : step.detail}</p>
+              <Link className="btn btn-primary" to={step.to}>{step.done ? "Open" : step.link} <ArrowRight aria-hidden="true" /></Link>
+            </div>
+          )}
         </div>
-      </header>
-      <section className="dashboard-stats home-stats" aria-label="Your career activity" aria-busy={loading}>
-        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">Q</span><div><strong>{loading ? "—" : reports.length}</strong><span>Practice reports</span></div><small>Interview prep saved</small></article>
-        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">↗</span><div><strong>{loading ? "—" : applications.length}</strong><span>Applications</span></div><small>Roles in your tracker</small></article>
-        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">◎</span><div><strong>{loading ? "—" : interviewingApplications}</strong><span>Interviewing</span></div><small>Moving through the process</small></article>
-        <article className="stat-card"><span className="stat-symbol" aria-hidden="true">✳</span><div><strong>{loading ? "—" : offers}</strong><span>Offers</span></div><small>Recorded in your tracker</small></article>
+        {!error && <div className="journey-trail">
+          <Trail stages={journey} active={shown} reached={nextIndex < 0 ? journey.length : nextIndex} onSelect={setSelected} />
+          <p className="journey-count">{done} of {journey.length} steps done</p>
+        </div>}
       </section>
-      <section className="home-section" aria-labelledby="tools-heading">
-        <div className="home-section-heading"><div><p className="eyebrow">YOUR TOOLKIT</p><h2 id="tools-heading">Choose your next step</h2></div><p>Practical tools for every stage of your career journey.</p></div>
-        <div className="home-feature-grid" aria-label="Career tools">
-          <Link className="home-feature-card home-feature-interview" to="/interview-prep"><span className="feature-icon" aria-hidden="true">01</span><span className="feature-kicker">PRACTICE</span><h3>Interview preparation</h3><p>Practice questions shaped around a role and your experience.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
-          <Link className="home-feature-card home-feature-resume" to="/resume-builder"><span className="feature-icon" aria-hidden="true">02</span><span className="feature-kicker">BUILD</span><h3>Resume builder</h3><p>Turn your real experience into a clear, editable first draft.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
-          <Link className="home-feature-card home-feature-roadmap" to="/roadmap"><span className="feature-icon" aria-hidden="true">03</span><span className="feature-kicker">PLAN</span><h3>Career roadmap</h3><p>Break a career goal into realistic steps and milestones.</p><span className="feature-arrow" aria-hidden="true">→</span></Link>
-        </div>
-      </section>
-      <aside className="home-promo" aria-label="Featured Career Sathi tool">
-        <div className="promo-art" aria-hidden="true"><span>CV</span><i /><i /><i /></div>
-        <div className="promo-copy"><span className="promo-label">FEATURED CAREER SATHI TOOL</span><h2>Make your experience easy to see.</h2><p>Build a resume draft from your experience, then review and edit every detail.</p></div>
-        <Link className="promo-link" to="/resume-builder">Explore resume builder <span aria-hidden="true">→</span></Link>
-      </aside>
-      {error && <p className="form-error workspace-error" role="alert">{error}</p>}
-      <section className="career-card applications-card" id="applications" aria-labelledby="applications-title">
-        <div className="application-heading"><div><p className="eyebrow">STAY ORGANIZED</p><h2 id="applications-title">Application tracker</h2></div><span className="application-count">{applications.length} tracked</span></div>
-        <form className="application-form" onSubmit={onAddApplication}>
-          <label>Job title<input maxLength={160} value={applicationForm.role} onChange={(event) => setApplicationForm({ ...applicationForm, role: event.target.value })} required /></label>
-          <label>Company<input maxLength={160} value={applicationForm.company} onChange={(event) => setApplicationForm({ ...applicationForm, company: event.target.value })} required /></label>
-          <label>Job link <span>Optional</span><input type="url" placeholder="https://" maxLength={2000} value={applicationForm.jobUrl} onChange={(event) => setApplicationForm({ ...applicationForm, jobUrl: event.target.value })} /></label>
-          <label>Notes <span>Optional</span><input maxLength={3000} placeholder="Follow up next week" value={applicationForm.notes} onChange={(event) => setApplicationForm({ ...applicationForm, notes: event.target.value })} /></label>
-          <button className="primary-btn" type="submit" disabled={busy}>{busy ? "Saving…" : "Add application"}</button>
-        </form>
-        {applications.length ? <div className="application-list">{applications.map((application) => (
-          <article className="application-item" key={application._id}>
-            <div className="application-details"><h3>{application.role} <span>at {application.company}</span></h3>{application.jobUrl && <a href={application.jobUrl} target="_blank" rel="noreferrer">View job posting</a>}{application.notes && <p>{application.notes}</p>}<small>Updated {formatDate(application.updatedAt)}</small></div>
-            <div className="application-actions"><label>Status<select value={application.status} onChange={(event) => onChangeStatus(application, event.target.value)}>{APPLICATION_STATUSES.map((status) => <option value={status} key={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}</select></label><button className="text-button" type="button" onClick={() => onDeleteApplication(application._id)}>Remove</button></div>
-          </article>
-        ))}</div> : <p className="muted-copy">{loading ? "Loading your applications…" : "Add a role to keep your job search organized."}</p>}
-      </section>
-      <section className="career-card recent-reports" aria-labelledby="recent-reports-title">
-        <div className="application-heading"><div><p className="eyebrow">YOUR PRACTICE</p><h2 id="recent-reports-title">Recent interview reports</h2></div><Link to="/interview-prep">Create a report</Link></div>
-        {reports.length ? <ul>{reports.slice(0, 4).map((report) => <li key={report._id}><span>{report.jobDescription.slice(0, 130)}{report.jobDescription.length > 130 ? "…" : ""}</span><span>{report.matchScore}% match · {formatDate(report.createdAt)}</span></li>)}</ul> : <p className="muted-copy">Your generated practice reports will appear here.</p>}
-      </section>
-      <footer className="career-footer"><Link to="/privacy">Privacy policy</Link></footer>
+
+      {!error && <div className="dashboard-grid">
+        <section aria-labelledby="applications-title">
+          <header><h2 id="applications-title">Applications</h2><Link to="/applications">{applications.length ? "See all" : "Open tracker"}</Link></header>
+          {applications.length ? (
+            <>
+              <Pipeline applications={applications} compact />
+              <ul className="rows">{recent.map((item) => <li key={item._id}><div><b>{item.role}</b><span>{item.company}</span></div><span className={`tag status-${item.status}`}>{STATUSES.find(({ value }) => value === item.status)?.label}</span></li>)}</ul>
+            </>
+          ) : <EmptyState icon={Briefcase} title="Nothing tracked yet">Save the next role you like so you do not lose the link or the deadline.</EmptyState>}
+        </section>
+        <section aria-labelledby="practice-title">
+          <header><h2 id="practice-title">Interview practice</h2><Link to="/interview-prep">{reports.length ? "See all" : "Start"}</Link></header>
+          {reports.length ? (
+            <ul className="rows">{reports.slice(0, 5).map((report) => <li key={report._id}><Link to={`/interview-prep?report=${report._id}`}><b>{excerpt(report.jobDescription, 64)}</b><span>{formatDate(report.createdAt)}</span></Link><span className="tag">{report.matchScore}% match</span></li>)}</ul>
+          ) : <EmptyState icon={MessagesSquare} title="No practice sets yet">Paste a job description to get questions written for that role.</EmptyState>}
+        </section>
+      </div>}
     </main>
   );
 }

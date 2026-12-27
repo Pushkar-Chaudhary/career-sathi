@@ -1,18 +1,14 @@
-import { Link } from "react-router-dom";
-import BrandLogo from "../../components/BrandLogo";
+import SiteFooter from "../../components/SiteFooter";
+import SiteHeader from "../../components/SiteHeader";
 
 function PrivacyPolicy() {
   return (
-    <main className="privacy-page">
-      <header className="privacy-header">
-        <Link className="privacy-brand" to="/" aria-label="Career Sathi home"><BrandLogo /></Link>
-        <Link to="/login">Sign in</Link>
-      </header>
-
-      <article className="privacy-card">
-        <p className="eyebrow">Last updated November 26, 2026</p>
+    <>
+      <SiteHeader />
+      <main className="page privacy" id="main">
         <h1>Privacy policy</h1>
-        <p className="privacy-intro">
+        <p className="muted">Last updated December 27, 2026</p>
+        <p className="lead">
           This notice explains what Career Sathi stores and how information is used in this application.
           It describes the current app behavior; the operator of a deployed copy is responsible for providing
           any additional contact details and terms that apply to that deployment.
@@ -22,17 +18,19 @@ function PrivacyPolicy() {
           <h2>Information this app stores</h2>
           <ul>
             <li>Account name and email address. Passwords are stored as bcrypt hashes, not as readable passwords.</li>
+            <li>Your career profile, if you fill it in: your current stage, career goal, and weekly time.</li>
             <li>Password reset links are sent to your account email through the email service configured by the site operator.</li>
             <li>Job titles, company names, job links, notes, and application statuses you save in the opportunity tracker.</li>
             <li>Job descriptions, resume text, optional self-description, and AI-generated interview reports you submit or create. Reports are saved to your account so you can view their history.</li>
             <li>Resume-builder details, career roadmap details, and in-app guide messages are sent to Google Gemini only when you submit them with consent. Resume drafts and roadmaps are not saved to your account; guide messages remain in the current browser session.</li>
+            <li>If you save a career roadmap or tick off practice tasks, they are kept in this browser only, not in your account. They stay after you sign out until you clear them in Settings or clear your browser data.</li>
             <li>A signed-in session cookie and a hashed session token record when you sign out.</li>
           </ul>
         </section>
 
         <section>
           <h2>How information is used</h2>
-          <p>Account information is used to sign you in and keep your records associated with your account. Application details are used to show and update your opportunity tracker. Job descriptions, resume text, and an optional self-description are sent to Google Gemini to generate a role match, interview questions, skill gaps, and a preparation plan. Resume-builder details are sent to create an editable draft, roadmap details are sent to create a career plan, and guide messages are sent to answer app and career questions. Resume drafts, roadmap inputs and outputs, and guide conversations are not saved in the app database.</p>
+          <p>Account information is used to sign you in and keep your records associated with your account. Your career profile fills in forms and shapes your home page. Application details are used to show and update your opportunity tracker. Job descriptions, resume text, and an optional self-description are sent to Google Gemini to generate a role match, interview questions, skill gaps, and a preparation plan. Resume-builder details are sent to create an editable draft, roadmap details are sent to create a career plan, and guide messages are sent to answer app and career questions. Resume drafts, roadmap inputs and outputs, and guide conversations are not saved in the app database.</p>
         </section>
 
         <section className="privacy-ai-notice">
@@ -44,7 +42,7 @@ function PrivacyPolicy() {
 
         <section>
           <h2>Storage and deletion</h2>
-          <p>Saved reports and application records remain in the database configured by the app operator until you remove them or the operator deletes them. You can remove individual reports and application records from the dashboard. Removing a report deletes it from this app; it does not control any copy Google may retain under its API terms. This version has no self-service account deletion control; contact the operator of the site you use to request account and remaining app data deletion.</p>
+          <p>Saved reports and application records remain in the database configured by the app operator until you remove them or the operator deletes them. You can remove individual reports on the interview practice page and application records on the applications page. Removing a report deletes it from this app; it does not control any copy Google may retain under its API terms. This version has no self-service account deletion control; contact the operator of the site you use to request account and remaining app data deletion.</p>
         </section>
 
         <section>
@@ -62,9 +60,9 @@ function PrivacyPolicy() {
           <p>For access, correction, or deletion requests, contact the administrator responsible for the Career Sathi deployment you are using.</p>
         </section>
 
-        <Link className="privacy-back-link" to="/">Back to Career Sathi</Link>
-      </article>
-    </main>
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 

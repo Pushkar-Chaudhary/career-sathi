@@ -1,52 +1,46 @@
-import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { resetPassword } from '../services/auth.api';
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Alert, PasswordField } from "../../../components/ui";
+import { messageFrom } from "../../../lib/format";
+import { validatePassword } from "../../../lib/validate";
+import { resetPassword } from "../services/auth.api";
+import AuthLayout from "./AuthLayout";
 
 function ResetPassword() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const token = searchParams.get('token') || '';
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const token = searchParams.get("token") || "";
+  const [password, setPassword] = useState("");
+  const [errors, setErrors] = useState({});
+  const [busy, setBusy] = useState(false);
 
-  const handleSubmit = async (event) => {
+  const onSubmit = async (event) => {
     event.preventDefault();
-    setError('');
-    setLoading(true);
+    const problem = validatePassword(password);
+    setErrors({ password: problem });
+    if (problem) return;
+    setBusy(true);
     try {
       await resetPassword({ token, password });
-      navigate('/login', { replace: true, state: { message: 'Your password has been reset. Sign in with your new password.' } });
-    } catch (requestError) {
-      setError(requestError.response?.data?.message || 'Unable to reset your password. Request a new link and try again.');
-    } finally {
-      setLoading(false);
+      navigate("/login", { replace: true, state: { message: "Your password has been reset. Sign in with your new password." } });
+    } catch (error) {
+      setErrors({ form: messageFrom(error, "Unable to reset your password. Request a new link and try again.") });
+      setBusy(false);
     }
   };
 
   return (
-    <main className="auth-page">
-      <section className="auth-panel auth-form-panel auth-standalone">
-        <Link className="auth-back-link" to="/login">← Back to sign in</Link>
-        <p className="auth-eyebrow">SECURE ACCOUNT RECOVERY</p>
-        <h1>Choose a new password</h1>
-        <p className="auth-intro">Use at least 8 characters. This reset link expires after 30 minutes and works once.</p>
-        {!token ? (
-          <p className="form-error" role="alert">This reset link is missing or invalid. <Link to="/forgot-password">Request a new one</Link>.</p>
-        ) : (
-          <form className="auth-form" onSubmit={handleSubmit}>
-            <label htmlFor="password">New password</label>
-            <div className="password-field">
-              <input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="new-password" minLength={8} maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} required />
-              <button className="password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? 'Hide' : 'Show'}</button>
-            </div>
-            {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="primary-btn" type="submit" disabled={loading}>{loading ? 'Updating password…' : 'Update password'}</button>
-          </form>
-        )}
-      </section>
-    </main>
+    <AuthLayout title="Choose a new password" intro="Reset links work once and expire after 30 minutes." reached={2} footer={<p><Link to="/login">Back to sign in</Link></p>}>
+      {!token ? (
+        <Alert>This reset link is missing or invalid. <Link to="/forgot-password">Request a new one</Link>.</Alert>
+      ) : (
+        <form className="form" onSubmit={onSubmit} noValidate>
+          <PasswordField label="New password" id="password" name="password" hint="At least 8 characters" autoComplete="new-password" maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} error={errors.password} />
+          <Alert>{errors.form && <>{errors.form} <Link to="/forgot-password">Request a new link</Link></>}</Alert>
+          <button className="btn btn-primary btn-large" type="submit" disabled={busy}>{busy ? "Updating password…" : "Update password"}</button>
+        </form>
+      )}
+    </AuthLayout>
   );
 }
 
