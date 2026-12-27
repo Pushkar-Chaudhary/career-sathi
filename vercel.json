@@ -15,8 +15,8 @@
     "frontend": {
       "root": "Frontend",
       "framework": "vite",
-      "installCommand": "npm ci",
-      "buildCommand": "npm run build",
+      "installCommand": "npm ci --include=dev",
+      "buildCommand": "NODE_ENV=production npm run build",
       "devCommand": "npm run dev:vercel",
       "outputDirectory": "dist",
       "rewrites": [
