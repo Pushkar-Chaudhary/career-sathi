@@ -13,7 +13,7 @@ function VerifyEmail() {
   const [email, setEmail] = useState(state?.email || "");
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState(state?.sent ? `We sent a 6-digit code to ${state.email}.` : "");
+  const [message, setMessage] = useState(state?.sent ? `We sent a 6-digit code to ${state.email}. If it is not there in a minute, check your spam folder.` : "");
   const [busy, setBusy] = useState("");
 
   const onSubmit = async (event) => {

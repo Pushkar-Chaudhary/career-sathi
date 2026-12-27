@@ -112,7 +112,7 @@ fieldset.form-columns legend { float: left; width: 100%; }
 .alert { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--radius); font-size: 1rem; line-height: 1.45; }
 .alert-error { background: #fdecef; color: #8a1126; }
 .alert-success { background: #e0f4f1; color: #0a544f; }
-.alert a { color: inherit; font-weight: 600; }
+.alert :is(a, .link-button) { color: inherit; font-weight: 600; }
 .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; border-radius: var(--radius); background: var(--sky); }
 .notice p { flex: 1 1 280px; }
 .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); }

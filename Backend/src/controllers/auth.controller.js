@@ -333,7 +333,8 @@ async function verifyEmailController(req, res) {
         }
 
         const verifiedUser = await userModel.findOneAndUpdate(
-            { _id: user._id, emailVerified: false },
+            // Accounts created before verification existed have no stored emailVerified field.
+            { _id: user._id, emailVerified: { $ne: true } },
             {
                 $set: { emailVerified: true },
                 $unset: {
@@ -369,6 +370,7 @@ async function resendEmailVerificationController(req, res) {
     if (!email || email.length > 254) return res.status(200).json(genericResponse);
     if (!isEmailConfigured()) return res.status(503).json({ message: 'Email verification is not configured yet. Please contact the site administrator.' });
 
+    let codeUserId = null;
     try {
         const user = await userModel.findOne({ email }).select('+emailVerificationLastSentAt');
         if (!user || user.emailVerified !== false) return res.status(200).json(genericResponse);
@@ -386,11 +388,16 @@ async function resendEmailVerificationController(req, res) {
                 emailVerificationLastSentAt: new Date()
             }
         });
+        codeUserId = user._id;
         await sendEmailVerificationCode({ to: email, code });
         return res.status(200).json(genericResponse);
     } catch (error) {
         console.error('Email verification code could not be sent:', error?.message || 'unknown error');
-        return res.status(200).json(genericResponse);
+        // Nothing arrived, so do not make the person wait out the resend cooldown.
+        if (codeUserId) {
+            await userModel.updateOne({ _id: codeUserId }, { $unset: { emailVerificationLastSentAt: 1 } }).catch(() => {});
+        }
+        return res.status(502).json({ message: 'We could not send the email. Please try again in a few minutes.' });
     }
 }
 // ==================== EXPORT ====================
