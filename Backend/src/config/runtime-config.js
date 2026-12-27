@@ -1,3 +1,5 @@
+const { isProduction } = require('./is-production');
+
 function validateRuntimeConfig(env = process.env) {
   if (!env.MONGO_URI) {
     throw new Error('MONGO_URI is required.');
@@ -9,7 +11,7 @@ function validateRuntimeConfig(env = process.env) {
     throw new Error('GOOGLE_GENAI_API_KEY is required.');
   }
 
-  if (env.NODE_ENV === 'production') {
+  if (isProduction(env)) {
     const frontendOrigins = (env.FRONTEND_URL || '')
       .split(',')
       .map((origin) => origin.trim())

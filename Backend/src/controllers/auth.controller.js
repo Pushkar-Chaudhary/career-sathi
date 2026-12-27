@@ -1,5 +1,6 @@
 
 const userModel = require("../models/user.model");
+const { isProduction } = require('../config/is-production');
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const tokenBlacklistModel=require("../models/blacklist.model")
@@ -19,10 +20,9 @@ function normalizeEmail(value) {
 }
 
 function getSessionCookieOptions() {
-    const isProduction = process.env.NODE_ENV === 'production';
     return {
         httpOnly: true,
-        secure: isProduction,
+        secure: isProduction(),
         sameSite: 'lax',
         path: '/',
         maxAge: SESSION_DURATION_MS
