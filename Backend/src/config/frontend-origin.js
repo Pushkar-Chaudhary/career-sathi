@@ -1,5 +1,3 @@
-const { isProduction } = require('./is-production');
-
 const configuredOrigins = new Set(
   (process.env.FRONTEND_URL || '')
     .split(',')
@@ -9,7 +7,7 @@ const configuredOrigins = new Set(
 
 function isTrustedFrontendOrigin(origin) {
   if (configuredOrigins.has(origin)) return true;
-  return !isProduction() &&
+  return process.env.NODE_ENV !== 'production' &&
     /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
 }
 
