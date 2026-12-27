@@ -1,3 +1,5 @@
+const { parseFrontendOrigins } = require('./frontend-origin');
+
 function validateRuntimeConfig(env = process.env) {
   if (!env.MONGO_URI) {
     throw new Error('MONGO_URI is required.');
@@ -10,10 +12,7 @@ function validateRuntimeConfig(env = process.env) {
   }
 
   if (env.NODE_ENV === 'production') {
-    const frontendOrigins = (env.FRONTEND_URL || '')
-      .split(',')
-      .map((origin) => origin.trim())
-      .filter(Boolean);
+    const frontendOrigins = parseFrontendOrigins(env.FRONTEND_URL);
 
     if (frontendOrigins.length === 0) {
       throw new Error('FRONTEND_URL is required in production.');

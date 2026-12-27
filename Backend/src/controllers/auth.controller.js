@@ -1,5 +1,6 @@
 
 const userModel = require("../models/user.model");
+const { parseFrontendOrigins } = require('../config/frontend-origin');
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const tokenBlacklistModel=require("../models/blacklist.model")
@@ -30,7 +31,7 @@ function getSessionCookieOptions() {
 }
 
 function getFrontendOrigin() {
-    const configured = (process.env.FRONTEND_URL || '').split(',').map((origin) => origin.trim()).find(Boolean);
+    const configured = parseFrontendOrigins(process.env.FRONTEND_URL)[0];
     return configured || 'http://localhost:5173';
 }
 
