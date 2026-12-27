@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate, Outlet, ScrollRestoration } from "react-router-dom";
+import RouteError from "./components/RouteError";
 import { Loading } from "./components/ui";
 import GuestRoute from "./features/auth/pages/GuestRoute";
 import ProtectedRoute from "./features/auth/pages/ProtectedRoute";
@@ -36,6 +37,7 @@ const guest = (element, signedInTo) => <GuestRoute signedInTo={signedInTo}>{elem
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { path: "/", element: <Landing /> },
       { path: "/explore", element: <ExploreRoute /> },

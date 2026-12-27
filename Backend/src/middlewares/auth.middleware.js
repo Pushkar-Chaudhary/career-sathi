@@ -8,7 +8,7 @@ async function authUser(req, res, next) {
 
     if (!token) {
         return res.status(401).json({
-            message: 'Token not provided.'
+            message: 'Please sign in to continue.'
         });
     }
 
